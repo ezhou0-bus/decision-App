@@ -1,10 +1,20 @@
 import Image from "next/image";
 import styles from "./page.module.css";
+import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import GoalInput from "@/components/GoalInput";
 
 export default function Home() {
+  const envOk =
+    !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   return (
     <div className={styles.page}>
       <main className={styles.main}>
+        <p className="text-sm text-slate-600">
+          Tailwind is on. If you see this in gray, it’s working.
+        </p>
+        <SupabaseSmoke envOk={envOk} />
+        <GoalInput />
         <Image
           className={styles.logo}
           src="/next.svg"
@@ -63,4 +73,29 @@ export default function Home() {
       </main>
     </div>
   );
+}
+
+async function SupabaseSmoke({ envOk }: { envOk: boolean }) {
+  if (!envOk) {
+    return (
+      <p className="text-sm text-amber-700">
+        Supabase env missing. Copy `.env.local.example` to `.env.local` and fill values.
+      </p>
+    );
+  }
+
+  const supabase = createSupabaseAdminClient();
+  const { error } = await supabase.from("plans").select("id").limit(1);
+
+  if (error) {
+    // Avoid rendering detailed backend errors in UI.
+    console.error("Supabase query failed", error);
+    return (
+      <p className="text-sm text-red-700">
+        Supabase query failed. Check server logs.
+      </p>
+    );
+  }
+
+  return <p className="text-sm text-emerald-700">Supabase query: OK</p>;
 }
